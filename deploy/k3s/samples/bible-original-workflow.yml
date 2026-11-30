@@ -59,11 +59,31 @@ workflow:
     - data:
         isInIteration: false
         sourceType: code
-        targetType: http-request
-      id: prep-source-ask
+        targetType: if-else
+      id: prep-source-chk
       source: prep
       sourceHandle: 'source'
+      target: chk
+      targetHandle: target
+      type: custom
+    - data:
+        isInIteration: false
+        sourceType: if-else
+        targetType: http-request
+      id: chk-true-ask
+      source: chk
+      sourceHandle: 'true'
       target: ask
+      targetHandle: target
+      type: custom
+    - data:
+        isInIteration: false
+        sourceType: if-else
+        targetType: end
+      id: chk-false-end_err
+      source: chk
+      sourceHandle: 'false'
+      target: end_err
       targetHandle: target
       type: custom
     - data:
@@ -165,11 +185,12 @@ workflow:
 
           def main(reference: str, language: str, original: str, original_ref: str, korean: str, context: str, slug: str) -> dict:
               if not (original or "").strip():
-                  return {"body": "", "error": json.dumps({"error": "원문이 비어 있어요"}, ensure_ascii=False)}
+                  # 원문이 없으면 AI 를 부르지 않는다(아래 「원문이 있나」가 끝으로 보냄). body 는 빈 글자 대신 JSON 으로
+                  return {"body": "{}", "ok": 0, "error": json.dumps({"error": "원문이 비어 있어요(앱이 원문을 넣어 불러야 해요)"}, ensure_ascii=False)}
               body = {"template_key": slug or "easybible.original", "subject": f"원문 풀이 {reference}",
                       "variables": {"reference": reference or "", "language": language or "", "original": original,
                                     "original_ref": original_ref or reference or "", "korean": korean or "", "context": context or ""}}
-              return {"body": json.dumps(body, ensure_ascii=False), "error": ""}
+              return {"body": json.dumps(body, ensure_ascii=False), "ok": 1, "error": ""}
 
         variables:
         - variable: reference
@@ -204,16 +225,48 @@ workflow:
           body:
             type: string
             children: null
+          ok:
+            type: number
+            children: null
           error:
             type: string
             children: null
-    - id: ask
+    - id: chk
       type: custom
       position:
         x: 680
         y: 280
       positionAbsolute:
         x: 680
+        y: 280
+      sourcePosition: right
+      targetPosition: left
+      height: 126
+      width: 244
+      data:
+        type: if-else
+        title: 원문이 있나
+        desc: 원문이 비었으면 AI 를 부르지 않고 끝
+        selected: false
+        cases:
+        - case_id: 'true'
+          id: 'true'
+          logical_operator: and
+          conditions:
+          - id: c-chk-ok
+            comparison_operator: '='
+            value: '1'
+            varType: number
+            variable_selector:
+            - prep
+            - ok
+    - id: ask
+      type: custom
+      position:
+        x: 980
+        y: 280
+      positionAbsolute:
+        x: 980
         y: 280
       sourcePosition: right
       targetPosition: left
@@ -252,10 +305,10 @@ workflow:
     - id: done
       type: custom
       position:
-        x: 980
+        x: 1280
         y: 280
       positionAbsolute:
-        x: 980
+        x: 1280
         y: 280
       sourcePosition: right
       targetPosition: left
@@ -271,9 +324,7 @@ workflow:
           import json
 
 
-          def main(body: str, status_code: int, prep_error: str) -> dict:
-              if prep_error:
-                  return {"text": prep_error}
+          def main(body: str, status_code: int) -> dict:
               try:
                   d = json.loads(body or "{}") or {}
               except ValueError:
@@ -293,10 +344,6 @@ workflow:
           value_selector:
           - ask
           - status_code
-        - variable: prep_error
-          value_selector:
-          - prep
-          - error
         outputs:
           text:
             type: string
@@ -304,10 +351,10 @@ workflow:
     - id: end
       type: custom
       position:
-        x: 1280
+        x: 1580
         y: 280
       positionAbsolute:
-        x: 1280
+        x: 1580
         y: 280
       sourcePosition: right
       targetPosition: left
@@ -326,6 +373,28 @@ workflow:
         - value_selector:
           - done
           - text
+          variable: text
+    - id: end_err
+      type: custom
+      position:
+        x: 980
+        y: 480
+      positionAbsolute:
+        x: 980
+        y: 480
+      sourcePosition: right
+      targetPosition: left
+      height: 90
+      width: 244
+      data:
+        type: end
+        title: 원문이 없음
+        desc: ''
+        selected: false
+        outputs:
+        - value_selector:
+          - prep
+          - error
           variable: text
     viewport:
       x: 0
