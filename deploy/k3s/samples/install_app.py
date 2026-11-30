@@ -14,6 +14,7 @@ kubectl 되는 곳(맥북)에서:
   SAVE_APP_KEY=startup-collect-dify-app python3 deploy/k3s/samples/install_app.py deploy/k3s/samples/startup-collect-workflow.yml  # 신규 창업아이템 ① 자료 수집(7·8·13·14시)
   SAVE_APP_KEY=startup-report-dify-app python3 deploy/k3s/samples/install_app.py deploy/k3s/samples/startup-report-workflow.yml  # 신규 창업아이템 ③ 보고서(9·15시)
   SAVE_APP_KEY=easybible-dify-app SAVE_APP_KEY_NS=easybible INPUTS='{"reference":"창세기 1장 1절"}' python3 deploy/k3s/samples/install_app.py deploy/k3s/samples/bible-study-workflow.yml  # 말씀 스와이프 구절 공부(주소만, 비우면 랜덤, 키는 bible.delvrio.com 앱 namespace 로)
+  SAVE_APP_KEY=easybible-dify-original SAVE_APP_KEY_NS=easybible INPUTS='{"reference":"잠언 4:7","language":"히브리어","original":"רֵאשִׁית חָכְמָה קְנֵה חָכְמָה"}' python3 deploy/k3s/samples/install_app.py deploy/k3s/samples/bible-original-workflow.yml  # 말씀 스와이프 원문 풀이(히브리어·헬라어, slug easybible.original)
   python3 deploy/k3s/samples/bible_to_dify_knowledge.py   # 위 앱보다 먼저: 성경을 Dify 지식 "성경 개역한글"로(관련 구절 후보), 본문은 앱 bible.delvrio.com/api/verse
 
 하는 일(다시 돌려도 같은 이름 앱을 덮어쓴다):
@@ -232,7 +233,7 @@ if save_as:
     svc = user_of.get(save_as)
     if svc:
         subprocess.run(["kubectl", "-n", "bbb-namespace", "rollout", "restart", f"deploy/{svc}"], check=True, capture_output=True)
-    if save_as == "easybible-dify-app":   # 말씀 스와이프(namespace easybible)가 새 키를 읽게. 아직 배포 전이면 건너뜀
+    if save_as in ("easybible-dify-app", "easybible-dify-original"):   # 말씀 스와이프(namespace easybible)가 새 키를 읽게(원문 풀이 키 포함). 아직 배포 전이면 건너뜀
         subprocess.run(["kubectl", "-n", save_ns, "rollout", "restart", "deploy/easybible"], capture_output=True)
     print(f"    → 앱 키를 Secret {save_ns}/{save_as} 에 저장" + (f"하고 {svc} 를 다시 띄웠습니다" if svc else ""))
 
