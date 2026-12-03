@@ -1,0 +1,22 @@
+# dify DB 를 사내 CNPG(prod-pg) 대신 bbb-node-91(116.43.234.73:5432, suntax 와 같은 서버)로 연결한다.
+# 중요 데이터가 아니므로 CNPG 복제·USB 백업 대상에서 제외한다(2026-12-03).
+apiVersion: v1
+kind: Service
+metadata:
+  name: dify-db-external
+spec:
+  ports:
+  - name: postgres
+    port: 5432
+    targetPort: 5432
+---
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: dify-db-external
+subsets:
+- addresses:
+  - ip: 116.43.234.73
+  ports:
+  - name: postgres
+    port: 5432
