@@ -38,7 +38,7 @@ spec:
         command: ["python", "/app/knowledge_collector.py"]
         env:
         - {name: DIFY_URL, value: "http://dify-api:5001"}
-        - {name: AGENT_URL, value: "http://agent-service.bbb-namespace.svc.cluster.local:8000"}
+        - {name: AGENT_URL, value: "http://agent-service.ccc.svc.cluster.local:8000"}
         - {name: STATE_DIR, value: /state/tech}
         - {name: PYTHONUNBUFFERED, value: "1"}
         - name: COLLECTOR_TOKEN

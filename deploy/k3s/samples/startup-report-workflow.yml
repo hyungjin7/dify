@@ -202,7 +202,7 @@ workflow:
           max_write_timeout: 30
         title: 분석된 자료 받기(agent)
         type: http-request
-        url: http://agent-service.bbb-namespace.svc.cluster.local:8000/dify/startup/items
+        url: http://agent-service.ccc.svc.cluster.local:8000/dify/startup/items
         variables: []
         error_strategy: default-value
         default_value: &id001
@@ -336,7 +336,7 @@ workflow:
           max_write_timeout: 30
         title: One-Page 보고서(Prompt Templates)
         type: http-request
-        url: http://agent-service.bbb-namespace.svc.cluster.local:8000/dify/llm/template
+        url: http://agent-service.ccc.svc.cluster.local:8000/dify/llm/template
         variables: []
         error_strategy: default-value
         default_value: *id001
@@ -493,7 +493,7 @@ workflow:
           max_write_timeout: 30
         title: 보고서 저장(agent)
         type: http-request
-        url: http://agent-service.bbb-namespace.svc.cluster.local:8000/dify/startup/report/save
+        url: http://agent-service.ccc.svc.cluster.local:8000/dify/startup/report/save
         variables: []
         error_strategy: default-value
         default_value: *id001

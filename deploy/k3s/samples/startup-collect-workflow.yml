@@ -550,7 +550,7 @@ workflow:
           max_write_timeout: 30
         title: 이미 모은 자료 빼기(agent)
         type: http-request
-        url: http://agent-service.bbb-namespace.svc.cluster.local:8000/dify/startup/check
+        url: http://agent-service.ccc.svc.cluster.local:8000/dify/startup/check
         variables: []
         error_strategy: default-value
         default_value: *id001
@@ -888,7 +888,7 @@ workflow:
           max_write_timeout: 30
         title: 웹 자료 저장(agent)
         type: http-request
-        url: http://agent-service.bbb-namespace.svc.cluster.local:8000/dify/startup/save
+        url: http://agent-service.ccc.svc.cluster.local:8000/dify/startup/save
         variables: []
         error_strategy: default-value
         default_value: *id001
@@ -932,7 +932,7 @@ workflow:
           max_write_timeout: 30
         title: 영상 자료 저장(agent)
         type: http-request
-        url: http://agent-service.bbb-namespace.svc.cluster.local:8000/dify/startup/save
+        url: http://agent-service.ccc.svc.cluster.local:8000/dify/startup/save
         variables: []
         error_strategy: default-value
         default_value: *id001
