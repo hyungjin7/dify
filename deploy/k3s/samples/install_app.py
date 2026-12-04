@@ -271,7 +271,7 @@ if save_as in ("news-dify-app", "news-dify-collect-app"):
     _run_path = "hourly-summary/run?force=true" if save_as == "news-dify-app" else "hourly-collect/run"
     # news 는 서비스 신원이 있어야 받는다(없으면 401). 매시 정각에 부르는 dworker 의 신원(SERVICE_AUTH_*)으로 부른다.
     code_ = ("import os,urllib.request;r=urllib.request.urlopen(urllib.request.Request("
-             f"'http://news-service.bbb-namespace.svc.cluster.local:8005/api/v1/news/{_run_path}',"
+             f"'http://news-service.iii.svc.cluster.local:8005/api/v1/news/{_run_path}',"
              "method='POST',headers={'X-Service-Name':os.environ['SERVICE_AUTH_NAME'],"
              "'X-Service-Key':os.environ['SERVICE_AUTH_KEY']}),timeout=900);print(r.read().decode())")
     # 다시 띄운 직후에는 끝나 가는 옛 Pod 로 연결이 가서 'Connection refused' 가 날 수 있다(2026-11-19 실측, 21.7초 실패).
@@ -298,7 +298,7 @@ elif save_as in ("startup-collect-dify-app", "startup-report-dify-app"):
                    check=True, capture_output=True)
     _run_path = "collect/run" if save_as == "startup-collect-dify-app" else "report/run"
     code_ = ("import os,urllib.request;r=urllib.request.urlopen(urllib.request.Request("
-             f"'http://agent-service.bbb-namespace.svc.cluster.local:8000/api/v1/agents/startup/{_run_path}',"
+             f"'http://agent-service.ccc.svc.cluster.local:8000/api/v1/agents/startup/{_run_path}',"
              "data=b'{}',method='POST',headers={'Content-Type':'application/json','X-Service-Name':os.environ['SERVICE_AUTH_NAME'],"
              "'X-Service-Key':os.environ['SERVICE_AUTH_KEY']}),timeout=1600);print(r.read().decode())")
     for attempt in range(6):

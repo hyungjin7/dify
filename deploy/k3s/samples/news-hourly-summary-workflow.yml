@@ -199,7 +199,7 @@ workflow:
           max_write_timeout: 30
         title: 요약할 기사 모으기(news)
         type: http-request
-        url: http://news-service.bbb-namespace.svc.cluster.local:8005/dify/news/channels
+        url: http://news-service.iii.svc.cluster.local:8005/dify/news/channels
         variables: []
         error_strategy: default-value
         default_value:
@@ -311,7 +311,7 @@ workflow:
           max_write_timeout: 30
         title: 버핏 판정 결과 모으기(news)
         type: http-request
-        url: http://news-service.bbb-namespace.svc.cluster.local:8005/dify/news/buffett
+        url: http://news-service.iii.svc.cluster.local:8005/dify/news/buffett
         variables: []
         error_strategy: default-value
         default_value:

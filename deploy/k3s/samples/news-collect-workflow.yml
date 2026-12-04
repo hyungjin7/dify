@@ -302,7 +302,7 @@ workflow:
           max_write_timeout: 30
         title: 중복 확인(news)
         type: http-request
-        url: http://news-service.bbb-namespace.svc.cluster.local:8005/dify/news/check
+        url: http://news-service.iii.svc.cluster.local:8005/dify/news/check
         variables: []
       height: 90
       id: check
@@ -506,7 +506,7 @@ workflow:
           max_write_timeout: 30
         title: 기사 저장(news)
         type: http-request
-        url: http://news-service.bbb-namespace.svc.cluster.local:8005/dify/news/save
+        url: http://news-service.iii.svc.cluster.local:8005/dify/news/save
         variables: []
       height: 90
       id: save

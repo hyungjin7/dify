@@ -13,7 +13,7 @@
      → POST /internal/knowledge-sources/preview/<id>/result
 정기 갱신 시각·지금 갱신 요청·멈춤은 모두 agent 가 판단한다(수집기는 시키는 것만 한다).
 
-환경 변수: AGENT_URL(기본 http://agent-service.bbb-namespace.svc.cluster.local:8000),
+환경 변수: AGENT_URL(기본 http://agent-service.ccc.svc.cluster.local:8000),
   COLLECTOR_TOKEN(= bbb Secret knowledge-collector-token 과 같은 값, Secret dify/knowledge-collector 의 token),
   DIFY_DATASET_KEY(지식 API 키, Secret ncp-guide-sync 의 key), DIFY_URL, STATE_DIR, POLL_SECONDS(기본 60)
 """
@@ -33,7 +33,7 @@ from datetime import datetime, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tech_docs_to_dify as td   # noqa: E402
 
-AGENT = os.getenv("AGENT_URL", "http://agent-service.bbb-namespace.svc.cluster.local:8000").rstrip("/")
+AGENT = os.getenv("AGENT_URL", "http://agent-service.ccc.svc.cluster.local:8000").rstrip("/")
 TOKEN = os.getenv("COLLECTOR_TOKEN", "").strip()
 POLL = float(os.getenv("POLL_SECONDS", "60"))
 PREVIEW_POLL = float(os.getenv("PREVIEW_POLL_SECONDS", "3"))

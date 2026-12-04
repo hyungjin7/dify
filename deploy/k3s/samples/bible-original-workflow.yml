@@ -278,7 +278,7 @@ workflow:
         desc: bbb agent /dify/llm/template · slug easybible.original. 프롬프트는 Prompt Templates 화면에서 고친다
         selected: false
         method: post
-        url: http://agent-service.bbb-namespace.svc.cluster.local:8000/dify/llm/template
+        url: http://agent-service.ccc.svc.cluster.local:8000/dify/llm/template
         authorization:
           type: api-key
           config:
