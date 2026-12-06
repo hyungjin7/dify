@@ -97,6 +97,7 @@ SECRET_OF = {"rag_api_key": "rag-dify-key", "news_api_key": "news-dify-key",
              # 신규 창업 보고서 전용 채널(준비: TELEGRAM_SECRET=startup-telegram samples/telegram_setup.py)
              "startup_telegram_bot_token": "startup-telegram:token",
              "startup_telegram_chat_id": "startup-telegram:chat_id"}
+SECRET_NS = [n for n in os.getenv("SECRET_NS", "bbb-namespace,ccc,iii").split(",") if n.strip()]
 step(1, "bbb 창구 키 읽기(kubectl, DSL 이 쓰는 것만)")
 env_keys = {}
 _dsl_text = open(DSL, encoding="utf-8").read()
@@ -105,8 +106,18 @@ for var, sec in SECRET_OF.items():
         continue
     try:
         name, _, field = sec.partition(":")
-        key = subprocess.run(["kubectl", "-n", "bbb-namespace", "get", "secret", name,
-                              "-o", "jsonpath={.data." + (field or "key") + "}"], check=True, capture_output=True, text=True).stdout
+        # 서비스가 이사해서(agent → ccc, news → iii) Secret 이 다른 namespace 에 있을 수 있다 → 차례로 찾아본다
+        key, last = "", None
+        for ns in SECRET_NS:
+            try:
+                key = subprocess.run(["kubectl", "-n", ns, "get", "secret", name,
+                                      "-o", "jsonpath={.data." + (field or "key") + "}"], check=True, capture_output=True, text=True).stdout
+                if key:
+                    break
+            except subprocess.CalledProcessError as e:
+                last = e
+        if not key and last:
+            raise last
         need(bool(key), f"Secret {name} 에 {field or 'key'} 칸이 없습니다")
         env_keys[var] = base64.b64decode(key).decode()
         print(f"    → {var} ← Secret {sec}")
