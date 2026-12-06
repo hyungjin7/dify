@@ -1,0 +1,368 @@
+# 말씀 스와이프(easybible) AI 창구 (2026-12-06). 앱 서버가 Prompt Templates slug(easybible.* 만)와 변수(JSON)를 넣어 부르는 공용 앱.
+# 새 풀이 기능은 Dify 앱을 새로 만들지 않고 bbb template_seed.py 에 slug 만 더하면 된다. 첫 사용: 영어 성경 해석 easybible.english
+#   (easybible docs/design/2026-12-06-english-study.md). AI 는 bbb LLM Proxy 로 부른다: agent /dify/llm/template (LLM Proxy 규칙)
+# 올리기: SAVE_APP_KEY=easybible-dify-template SAVE_APP_KEY_NS=easybible \
+#   INPUTS='{"slug":"easybible.english","subject":"영어 풀이 잠언 1:1","variables":"{\"reference\":\"잠언 1:1\",\"english\":\"The proverbs of Solomon, the son of David, king of Israel:\",\"context\":\"\"}"}' \
+#   python3 deploy/k3s/samples/install_app.py deploy/k3s/samples/bible-template-workflow.yml
+app:
+  description: 앱이 slug(easybible.*)와 변수를 넣으면 bbb Prompt Templates 로 AI 답(JSON 글자)을 돌려준다
+  icon: 🪄
+  icon_background: '#E0F2FE'
+  mode: workflow
+  name: 말씀 스와이프 AI 창구
+  use_icon_as_answer_icon: false
+kind: app
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables:
+  - description: bbb agent Dify 창구 키(Secret bbb-namespace/agent-dify-key)
+    id: 8e4fac21-3b50-4d72-9f64-2c0a1d3e5f42
+    name: agent_api_key
+    value: ''
+    value_type: secret
+  features:
+    file_upload:
+      enabled: false
+    opening_statement: ''
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        sourceType: start
+        targetType: code
+      id: start-source-prep
+      source: start
+      sourceHandle: 'source'
+      target: prep
+      targetHandle: target
+      type: custom
+    - data:
+        isInIteration: false
+        sourceType: code
+        targetType: if-else
+      id: prep-source-chk
+      source: prep
+      sourceHandle: 'source'
+      target: chk
+      targetHandle: target
+      type: custom
+    - data:
+        isInIteration: false
+        sourceType: if-else
+        targetType: http-request
+      id: chk-true-ask
+      source: chk
+      sourceHandle: 'true'
+      target: ask
+      targetHandle: target
+      type: custom
+    - data:
+        isInIteration: false
+        sourceType: if-else
+        targetType: end
+      id: chk-false-end_err
+      source: chk
+      sourceHandle: 'false'
+      target: end_err
+      targetHandle: target
+      type: custom
+    - data:
+        isInIteration: false
+        sourceType: http-request
+        targetType: code
+      id: ask-source-done
+      source: ask
+      sourceHandle: 'source'
+      target: done
+      targetHandle: target
+      type: custom
+    - data:
+        isInIteration: false
+        sourceType: code
+        targetType: end
+      id: done-source-end
+      source: done
+      sourceHandle: 'source'
+      target: end
+      targetHandle: target
+      type: custom
+    nodes:
+    - id: start
+      type: custom
+      position:
+        x: 80
+        y: 280
+      positionAbsolute:
+        x: 80
+        y: 280
+      sourcePosition: right
+      targetPosition: left
+      height: 230
+      width: 244
+      data:
+        type: start
+        title: 시작
+        desc: 앱(easybible)이 slug·변수를 넣어 부른다
+        selected: false
+        variables:
+        - label: Prompt Templates slug (easybible.* 만)
+          max_length: 100
+          options: []
+          required: true
+          type: text-input
+          variable: slug
+        - label: 기록용 제목 (예 영어 풀이 잠언 1:1)
+          max_length: 200
+          options: []
+          required: false
+          type: text-input
+          variable: subject
+        - label: 템플릿 변수 (JSON 글자)
+          max_length: 20000
+          options: []
+          required: true
+          type: paragraph
+          variable: variables
+    - id: prep
+      type: custom
+      position:
+        x: 380
+        y: 280
+      positionAbsolute:
+        x: 380
+        y: 280
+      sourcePosition: right
+      targetPosition: left
+      height: 54
+      width: 244
+      data:
+        type: code
+        title: AI 요청 만들기
+        desc: slug 확인 + 변수(JSON)를 Prompt Templates 요청으로 묶는다
+        selected: false
+        code_language: python3
+        code: |
+          import json
+
+
+          def main(slug: str, subject: str, variables: str) -> dict:
+              slug = (slug or "").strip()
+              if not slug.startswith("easybible."):
+                  # 이 창구는 성경앱 템플릿만 부른다(다른 서비스 템플릿을 대신 부르지 않게)
+                  return {"body": "{}", "ok": 0, "error": json.dumps({"error": "slug 는 easybible. 로 시작해야 해요"}, ensure_ascii=False)}
+              try:
+                  v = json.loads(variables or "{}")
+              except ValueError:
+                  v = None
+              if not isinstance(v, dict):
+                  return {"body": "{}", "ok": 0, "error": json.dumps({"error": "변수(variables)가 JSON 객체가 아니에요"}, ensure_ascii=False)}
+              body = {"template_key": slug, "subject": (subject or slug)[:200],
+                      "variables": {str(k): ("" if x is None else str(x)) for k, x in v.items()}}
+              return {"body": json.dumps(body, ensure_ascii=False), "ok": 1, "error": ""}
+
+        variables:
+        - variable: slug
+          value_selector:
+          - start
+          - slug
+        - variable: subject
+          value_selector:
+          - start
+          - subject
+        - variable: variables
+          value_selector:
+          - start
+          - variables
+        outputs:
+          body:
+            type: string
+            children: null
+          ok:
+            type: number
+            children: null
+          error:
+            type: string
+            children: null
+    - id: chk
+      type: custom
+      position:
+        x: 680
+        y: 280
+      positionAbsolute:
+        x: 680
+        y: 280
+      sourcePosition: right
+      targetPosition: left
+      height: 126
+      width: 244
+      data:
+        type: if-else
+        title: 요청이 맞나
+        desc: slug·변수가 틀리면 AI 를 부르지 않고 끝
+        selected: false
+        cases:
+        - case_id: 'true'
+          id: 'true'
+          logical_operator: and
+          conditions:
+          - id: c-chk-ok
+            comparison_operator: '='
+            value: '1'
+            varType: number
+            variable_selector:
+            - prep
+            - ok
+    - id: ask
+      type: custom
+      position:
+        x: 980
+        y: 280
+      positionAbsolute:
+        x: 980
+        y: 280
+      sourcePosition: right
+      targetPosition: left
+      height: 90
+      width: 244
+      data:
+        type: http-request
+        title: AI (LLM Proxy)
+        desc: bbb agent /dify/llm/template · 앱이 준 slug. 프롬프트는 Prompt Templates 화면에서 고친다
+        selected: false
+        method: post
+        url: http://agent-service.ccc.svc.cluster.local:8000/dify/llm/template
+        authorization:
+          type: api-key
+          config:
+            type: bearer
+            header: ''
+            api_key: '{{#env.agent_api_key#}}'
+        headers: Content-Type:application/json
+        params: ''
+        body:
+          type: json
+          data:
+          - type: text
+            value: '{{#prep.body#}}'
+        ssl_verify: false
+        retry_config:
+          max_retries: 0
+          retry_enabled: false
+          retry_interval: 2000
+        timeout:
+          max_connect_timeout: 10
+          max_read_timeout: 300
+          max_write_timeout: 30
+        variables: []
+    - id: done
+      type: custom
+      position:
+        x: 1280
+        y: 280
+      positionAbsolute:
+        x: 1280
+        y: 280
+      sourcePosition: right
+      targetPosition: left
+      height: 54
+      width: 244
+      data:
+        type: code
+        title: AI 답 꺼내기
+        desc: agent 답(JSON)의 text 만 꺼낸다. 실패면 error JSON
+        selected: false
+        code_language: python3
+        code: |
+          import json
+
+
+          def main(body: str, status_code: int) -> dict:
+              try:
+                  d = json.loads(body or "{}") or {}
+              except ValueError:
+                  d = {}
+              text = (d.get("text") or "").strip() if isinstance(d, dict) else ""
+              if status_code != 200 or not text:
+                  why = (d.get("error") if isinstance(d, dict) else "") or f"HTTP {status_code}"
+                  return {"text": json.dumps({"error": f"AI(LLM Proxy)가 답을 못 했어요: {why}"[:300]}, ensure_ascii=False)}
+              return {"text": text}
+
+        variables:
+        - variable: body
+          value_selector:
+          - ask
+          - body
+        - variable: status_code
+          value_selector:
+          - ask
+          - status_code
+        outputs:
+          text:
+            type: string
+            children: null
+    - id: end
+      type: custom
+      position:
+        x: 1580
+        y: 280
+      positionAbsolute:
+        x: 1580
+        y: 280
+      sourcePosition: right
+      targetPosition: left
+      height: 90
+      width: 244
+      data:
+        type: end
+        title: 끝
+        desc: 앱은 text(JSON 글자)에서 자기 칸만 꺼내 쓴다
+        selected: false
+        outputs:
+        - value_selector:
+          - start
+          - slug
+          variable: slug
+        - value_selector:
+          - done
+          - text
+          variable: text
+    - id: end_err
+      type: custom
+      position:
+        x: 980
+        y: 480
+      positionAbsolute:
+        x: 980
+        y: 480
+      sourcePosition: right
+      targetPosition: left
+      height: 90
+      width: 244
+      data:
+        type: end
+        title: 요청이 틀림
+        desc: ''
+        selected: false
+        outputs:
+        - value_selector:
+          - prep
+          - error
+          variable: text
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.8
