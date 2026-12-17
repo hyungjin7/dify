@@ -1,0 +1,24 @@
+# dify DB 를 사내 CNPG(prod-pg) 대신 사내 LAN 의 별도 PostgreSQL(192.168.219.44:5432)로 연결한다.
+# 중요 데이터가 아니고 용량이 커서(dify DB 17GB) CNPG 복제·USB 백업 대상에서 제외한다(2026-12-17).
+# 12/03 의 node-91 안은 접었다(공인 IP·외부 포트 부담). 이전 순서: bbb 저장소 docs/operations/2026-12-17_dify_DB_이전.md
+# Secret dify-db 의 DB_HOST·PGVECTOR_HOST 는 이 Service 이름(dify-db-external)을 쓴다. 서버를 옮길 땐 아래 IP 만 바꾼다.
+apiVersion: v1
+kind: Service
+metadata:
+  name: dify-db-external
+spec:
+  ports:
+  - name: postgres
+    port: 5432
+    targetPort: 5432
+---
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: dify-db-external
+subsets:
+- addresses:
+  - ip: 192.168.219.44
+  ports:
+  - name: postgres
+    port: 5432

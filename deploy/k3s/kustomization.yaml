@@ -8,7 +8,7 @@ labels:
 resources:
 - 00-namespace.yaml
 - config.yaml
-- db-node91.yaml
+- db-external.yaml
 - pvc.yaml
 - app-api.yaml
 - app-web.yaml

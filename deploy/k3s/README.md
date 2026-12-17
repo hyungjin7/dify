@@ -15,7 +15,7 @@ Dify 1.19.0 공식 이미지(`langgenius/*`)를 그대로 쓴다. 소스는 고�
 | dify-sandbox + dify-ssrf-proxy | 코드 실행 칸막이 + 바깥 요청 검문소 | 휘발성 |
 | dify-agent-backend, dify-local-sandbox, dify-agent-ssrf-proxy | Agent 셸 작업 공간 | 휘발성 |
 
-- DB: `prod-pg-rw.postgre.svc.cluster.local:5432`, 역할 `dify`, DB `dify`(앱+벡터 pgvector)·`dify_plugin`. 연결 수 제한 80.
+- DB: 2026-12-17 부터 사내 LAN PostgreSQL `192.168.219.44:5432`(Service `dify-db-external`, `db-external.yaml`, 백업 제외). 역할 `dify`, DB `dify`(앱+벡터 pgvector)·`dify_plugin`. 이전 전에는 `prod-pg-rw`. 이전 순서는 bbb 저장소 `docs/operations/2026-12-17_dify_DB_이전.md`.
 - Redis: `redis-service.bbb-namespace`(비밀번호 없음). bbb 가 0번을 쓰므로 Dify 는 10(캐시)·11(Celery)·12(Agent).
 - 비밀: Secret `dify-db`(DB_HOST·DB_PORT·DB_USERNAME·DB_PASSWORD·DB_DATABASE·PGVECTOR_*), `dify-secret`(SECRET_KEY·INIT_PASSWORD·DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN 외 내부 키). `provision.py` 가 만들고 커밋하지 않는다.
 - 로그인: Dify 자체 계정. `/install` 은 `INIT_PASSWORD` 를 알아야 열린다.
