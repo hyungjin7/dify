@@ -20,6 +20,7 @@ import json
 import secrets
 import subprocess
 import sys
+import textwrap
 
 NS_DB, CLUSTER, NS_APP = "postgre", "prod-pg", "dify"
 HOST, PORT = "prod-pg-rw.postgre.svc.cluster.local", "5432"
@@ -33,7 +34,7 @@ def kubectl(args, input_=None):
 
 def psql(pod, db, sql):
     return kubectl(["-n", NS_DB, "exec", "-i", pod, "-c", "postgres", "--", "psql", "-v", "ON_ERROR_STOP=1",
-                    "-X", "-q", "-At", "-d", db], input_=sql.encode())
+                    "-X", "-q", "-At", "-d", db], input_=textwrap.dedent(sql).encode())
 
 
 def read_secret(name):
@@ -66,38 +67,45 @@ kubectl(["apply", "-f", "-"], input_=json.dumps(
     {"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": NS_APP}}).encode())
 
 db = read_secret("dify-db")
-password = db.get("DB_PASSWORD") or secrets.token_urlsafe(32)
-pw_sql = password.replace("'", "''")
-psql(primary, "postgres", f"""
-DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='{ROLE}') THEN
-    CREATE ROLE {ROLE} LOGIN PASSWORD '{pw_sql}' NOSUPERUSER NOCREATEDB NOCREATEROLE CONNECTION LIMIT 80;
-  ELSE
-    ALTER ROLE {ROLE} LOGIN PASSWORD '{pw_sql}';
-  END IF;
-END $$;
-""" + "".join(f"""
-SELECT 'CREATE DATABASE {d} OWNER {ROLE}' WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname='{d}')
-\\gexec
-REVOKE ALL ON DATABASE {d} FROM PUBLIC;
-GRANT CONNECT, TEMPORARY ON DATABASE {d} TO {ROLE};
-""" for d in DBS))
-psql(primary, "dify", f"""
-CREATE EXTENSION IF NOT EXISTS vector;
-REVOKE CREATE ON SCHEMA public FROM PUBLIC;
-GRANT USAGE, CREATE ON SCHEMA public TO {ROLE};
-""")
-psql(primary, "dify_plugin", f"""
-REVOKE CREATE ON SCHEMA public FROM PUBLIC;
-GRANT USAGE, CREATE ON SCHEMA public TO {ROLE};
-""")
-print("dify 확장:", psql(primary, "dify", "SELECT string_agg(extname||' '||extversion, ', ') FROM pg_extension;").strip())
+# DB 를 외부 서버(db-external.yaml, 2026-12-17)로 옮긴 뒤에는 prod-pg 에 역할·DB 를 다시 만들지 않고
+# Secret dify-db 도 덮어쓰지 않는다(다시 실행해도 접속 주소가 prod-pg 로 되돌아가지 않게).
+external = db.get("DB_HOST", "") not in ("", HOST)
+if external:
+    print("DB 가 외부 서버(%s)로 옮겨져 있어 prod-pg 역할·DB·Secret dify-db 는 건너뜁니다." % db["DB_HOST"])
+else:
+    password = db.get("DB_PASSWORD") or secrets.token_urlsafe(32)
+    pw_sql = password.replace("'", "''")
+    psql(primary, "postgres", f"""
+    DO $$ BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='{ROLE}') THEN
+        CREATE ROLE {ROLE} LOGIN PASSWORD '{pw_sql}' NOSUPERUSER NOCREATEDB NOCREATEROLE CONNECTION LIMIT 80;
+      ELSE
+        ALTER ROLE {ROLE} LOGIN PASSWORD '{pw_sql}';
+      END IF;
+    END $$;
+    """ + "".join(f"""
+    SELECT 'CREATE DATABASE {d} OWNER {ROLE}' WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname='{d}')
+    \\gexec
+    REVOKE ALL ON DATABASE {d} FROM PUBLIC;
+    GRANT CONNECT, TEMPORARY ON DATABASE {d} TO {ROLE};
+    """ for d in DBS))
+    psql(primary, "dify", f"""
+    CREATE EXTENSION IF NOT EXISTS vector;
+    REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+    GRANT USAGE, CREATE ON SCHEMA public TO {ROLE};
+    """)
+    psql(primary, "dify_plugin", f"""
+    REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+    GRANT USAGE, CREATE ON SCHEMA public TO {ROLE};
+    """)
+    print("dify 확장:", psql(primary, "dify", "SELECT string_agg(extname||' '||extversion, ', ') FROM pg_extension;").strip())
 
-apply_secret("dify-db", {
-    "DB_HOST": HOST, "DB_PORT": PORT, "DB_USERNAME": ROLE, "DB_PASSWORD": password, "DB_DATABASE": "dify",
-    "PGVECTOR_HOST": HOST, "PGVECTOR_PORT": PORT, "PGVECTOR_USER": ROLE, "PGVECTOR_PASSWORD": password,
-    "PGVECTOR_DATABASE": "dify",
-})
+    apply_secret("dify-db", {
+        "DB_HOST": HOST, "DB_PORT": PORT, "DB_USERNAME": ROLE, "DB_PASSWORD": password, "DB_DATABASE": "dify",
+        "PGVECTOR_HOST": HOST, "PGVECTOR_PORT": PORT, "PGVECTOR_USER": ROLE, "PGVECTOR_PASSWORD": password,
+        "PGVECTOR_DATABASE": "dify",
+    })
+
 
 old = read_secret("dify-secret")
 gen = {
