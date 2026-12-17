@@ -83,9 +83,9 @@ spec:
         volumeMounts:
         - name: storage
           mountPath: /app/api/storage
-        # CPU 를 넉넉히 예약해 바쁜 노드에서도 밀리지 않게(상한은 두지 않는다)
+        # CPU request 는 실사용(순간 6m 미만, 2026-12-17) 대비 낮췄다. 상한은 두지 않아 한가한 노드에서는 더 쓴다
         resources:
-          requests: {cpu: "1", memory: 1Gi}
+          requests: {cpu: 250m, memory: 1Gi}
           limits: {memory: 3Gi}
       volumes:
       - name: storage

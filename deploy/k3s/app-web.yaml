@@ -48,7 +48,7 @@ spec:
           tcpSocket: {port: 3000}
           periodSeconds: 15
         resources:
-          requests: {cpu: 500m, memory: 512Mi}   # 화면 렌더링이 바쁜 노드에서 밀리지 않게(2026-11-15)
+          requests: {cpu: 100m, memory: 256Mi}   # 실사용 14m·179Mi(2026-12-17). 렌더링 여유는 limit 1Gi 와 비어 있는 CPU 로 확보
           limits: {memory: 1Gi}
 ---
 apiVersion: v1
