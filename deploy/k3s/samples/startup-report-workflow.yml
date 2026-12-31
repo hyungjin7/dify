@@ -97,11 +97,31 @@ workflow:
     - data:
         isInIteration: false
         sourceType: http-request
-        targetType: code
-      id: save-tg
+        targetType: if-else
+      id: save-chk
       source: save
       sourceHandle: source
+      target: chk
+      targetHandle: target
+      type: custom
+    - data:
+        isInIteration: false
+        sourceType: if-else
+        targetType: code
+      id: chk-true-tg
+      source: chk
+      sourceHandle: 'true'
       target: tg
+      targetHandle: target
+      type: custom
+    - data:
+        isInIteration: false
+        sourceType: if-else
+        targetType: end
+      id: chk-false-end_skip
+      source: chk
+      sourceHandle: 'false'
+      target: end_skip
       targetHandle: target
       type: custom
     - data:
@@ -373,7 +393,10 @@ workflow:
                   why = d.get("error") or ("분석된 자료 없음" if int(count or 0) == 0 else
                                            ("응답 없음(시간 초과 등)" if not status else f"HTTP {status}"))
                   msg = f"⚠️ 신규 창업아이템 보고서 실패: {why} · {tally}"
-                  return {"result": msg, "chars": "0", "ok": "false",
+                  # 자료 부족(분석된 자료 0건)은 텔레그램을 보내지 않는다(2026-12-31 사용자 요청). 그 밖의 실패는 보낸다
+                  short = int(count or 0) == 0
+                  return {"result": msg, "chars": "0", "ok": "false", "notify": "false" if short else "true",
+                          "skip_note": "안 보냄(자료 부족)" if short else "",
                           "save_body": json.dumps({"report_id": rid, "ok": False, "error": msg, "report": ""}, ensure_ascii=False)}
               try:
                   src = json.loads(sources or "{}")
@@ -397,7 +420,8 @@ workflow:
               out = f"{text}\n\n{tail}" + (f"\n\n> ⚠️ {warn}" if warn else "")
               save = {"report_id": rid, "ok": True, "focus": focus, "report": out, "item_ids": json.loads(item_ids or "[]"),
                       "cited": len(cited), "chars": size, "warning": warn, "template_slug": slug}
-              return {"result": out, "chars": str(size), "ok": "true", "save_body": json.dumps(save, ensure_ascii=False)}
+              return {"result": out, "chars": str(size), "ok": "true", "notify": "true", "skip_note": "",
+                      "save_body": json.dumps(save, ensure_ascii=False)}
         code_language: python3
         desc: 출처를 저장된 자료(주소·사이트·날짜)로 다시 쓰고 분량(600자)을 잰다
         outputs:
@@ -408,6 +432,12 @@ workflow:
             children: null
             type: string
           ok:
+            children: null
+            type: string
+          notify:
+            children: null
+            type: string
+          skip_note:
             children: null
             type: string
           save_body:
@@ -505,6 +535,65 @@ workflow:
       positionAbsolute:
         x: 1580
         y: 280
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        cases:
+        - case_id: 'true'
+          id: 'true'
+          logical_operator: and
+          conditions:
+          - id: c-chk-notify
+            comparison_operator: is
+            value: 'true'
+            varType: string
+            variable_selector:
+            - finish
+            - notify
+        desc: 자료 부족(분석된 자료 0건)이면 텔레그램을 보내지 않고 끝
+        selected: false
+        title: 텔레그램 보낼까
+        type: if-else
+      height: 126
+      id: chk
+      position:
+        x: 1730
+        y: 280
+      positionAbsolute:
+        x: 1730
+        y: 280
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: 자료 부족 — 저장만 하고 텔레그램은 안 보냄
+        outputs:
+        - value_selector:
+          - finish
+          - result
+          variable: report
+        - value_selector:
+          - finish
+          - chars
+          variable: chars
+        - value_selector:
+          - finish
+          - skip_note
+          variable: telegram
+        selected: false
+        title: 끝(안 보냄)
+        type: end
+      height: 90
+      id: end_skip
+      position:
+        x: 1880
+        y: 480
+      positionAbsolute:
+        x: 1880
+        y: 480
       sourcePosition: right
       targetPosition: left
       type: custom
